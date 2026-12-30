@@ -20,17 +20,41 @@ public struct Round: Codable, Hashable, Identifiable, Sendable {
     public let cards: [String: Card]
 
     public static func new(format: DebateFormat, ourTeam: Team, sideName: String, now: Date) -> Round {
-        let sheets = format.sheets.map { template in
-            // In Public Forum each sheet is one team's case, so name its owner.
-            guard format.event == .publicForum, let owner = template.columns.first?.team else {
-                return FlowSheet(template: template)
-            }
-            return FlowSheet(template: template, name: owner == ourTeam ? "Our case" : "Their case")
+        let sheets = format.sheets.map {
+            FlowSheet(template: $0, name: sheetName(for: $0, in: format, ourTeam: ourTeam))
         }
         return Round(
             version: 1, id: UUID(), createdAt: now, format: format, ourTeam: ourTeam, sideName: sideName,
             sheets: sheets, clock: RoundClock(speeches: format.speeches, prepSeconds: format.prepSeconds),
             cards: [:])
+    }
+
+    /// In Public Forum each sheet is one team's case, so it is named for its owner.
+    private static func sheetName(for template: SheetTemplate, in format: DebateFormat, ourTeam: Team) -> String {
+        guard format.event == .publicForum else { return template.name }
+        return template.columns.first?.team == ourTeam ? "Our case" : "Their case"
+    }
+
+    /// Corrects the setup without losing the flow. Nil when the new speaking
+    /// order has no column for something already written.
+    public func changing(format: DebateFormat, ourTeam: Team, sideName: String) -> Round? {
+        guard format.event == self.format.event else { return nil }
+        var sheets = self.sheets
+        if format.event == .publicForum, ourTeam != self.ourTeam {
+            // Each case keeps its owner, who now speaks in the other position.
+            let moved = sheets.compactMap { sheet -> FlowSheet? in
+                guard let team = sheet.columns.first?.team,
+                    let template = format.sheets.first(where: { $0.columns.first?.team == team.other })
+                else { return nil }
+                return sheet.moving(to: template, name: sheet.name)
+            }
+            guard moved.count == sheets.count else { return nil }
+            sheets = moved
+        }
+        return Round(
+            version: version, id: id, createdAt: createdAt, format: format, ourTeam: ourTeam,
+            sideName: sideName, sheets: sheets,
+            clock: clock.settingTimes(speeches: format.speeches, prepSeconds: format.prepSeconds), cards: cards)
     }
 
     public func with(

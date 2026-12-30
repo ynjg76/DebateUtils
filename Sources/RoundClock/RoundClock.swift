@@ -71,6 +71,13 @@ public struct RoundClock: Codable, Hashable, Sendable {
         return runningPrep == team ? paused : paused.with(running: .prep(team, since: now))
     }
 
+    /// Uses new times while keeping the time already spent.
+    public func settingTimes(speeches: [Speech], prepSeconds: Int) -> RoundClock {
+        RoundClock(
+            speeches: speeches, prepSeconds: prepSeconds, index: index, speechUsed: speechUsed,
+            firstPrepUsed: firstPrepUsed, secondPrepUsed: secondPrepUsed, running: running)
+    }
+
     /// Negative in overtime.
     public func speechRemaining(at now: Date) -> TimeInterval {
         guard let speech = currentSpeech else { return 0 }

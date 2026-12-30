@@ -63,3 +63,12 @@ private let clock: RoundClock = {
     #expect(c.togglingSpeech(at: t(1)) == c)
     #expect(c.endedSpeechIDs(at: t(1)).count == 7)
 }
+
+@Test func editedTimesKeepProgress() {
+    let running = clock.finishingSpeech(at: t(0)).togglingSpeech(at: t(0))
+    let format = DebateFormat.standard(.lincolnDouglas).settingSeconds(60, forSpeech: "CX1").settingPrep(100)
+    let c = running.settingTimes(speeches: format.speeches, prepSeconds: format.prepSeconds)
+    #expect(c.currentSpeech?.id == "CX1")
+    #expect(c.speechRemaining(at: t(10)) == 50)
+    #expect(c.prepRemaining(.first, at: t(10)) == 100)
+}

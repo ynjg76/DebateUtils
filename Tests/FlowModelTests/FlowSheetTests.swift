@@ -92,3 +92,11 @@ private let sheet = FlowSheet(template: DebateFormat.standard(.lincolnDouglas).s
     let h = (1...10).reduce(History(0, limit: 3)) { $0.pushing($1) }
     #expect(h.undone().undone().undone().undone().current == 7)
 }
+
+@Test func spansCoverAllAnswers() {
+    let (s1, a) = sheet.adding("A", column: 0, after: nil)
+    let (s2, a1) = s1.answering(a, with: "A1")!
+    let (s3, _) = s2.answering(a, with: "A2")!
+    #expect(s3.rowSpans()[a] == 0..<2)
+    #expect(s3.rowSpans()[a1] == 0..<1)
+}

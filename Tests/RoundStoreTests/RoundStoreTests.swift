@@ -111,3 +111,24 @@ private actor Recorder {
     #expect(errors == 1)
     #expect(await recorder.saved == [round])
 }
+
+@Test func changingOrderKeepsTheFlow() {
+    let original = round(ourTeam: .first)
+    let (ours, a) = original.sheets[0].adding("Our C1", column: 0, after: nil)
+    let (answered, _) = ours.answering(a, with: "Their answer")!
+    let changed = original.with(sheets: [answered, original.sheets[1]])
+        .changing(format: original.format, ourTeam: .second, sideName: "Con")
+    let ourCase = changed?.sheets.first { $0.name == "Our case" }
+    #expect(changed?.ourTeam == .second && changed?.sideName == "Con")
+    #expect(ourCase?.arguments.map(\.text) == ["Our C1", "Their answer"])
+    // We now speak second, so our case opens with the second constructive.
+    #expect(ourCase?.columns.first?.speechIDs == ["2C"])
+}
+
+@Test func orderCannotDropTheLastColumn() {
+    let original = round(ourTeam: .second)
+    let index = original.sheets.firstIndex { $0.columns.count == 7 }!
+    var sheets = original.sheets
+    sheets[index] = sheets[index].adding("Final", column: 6, after: nil).sheet
+    #expect(original.with(sheets: sheets).changing(format: original.format, ourTeam: .first, sideName: "Pro") == nil)
+}

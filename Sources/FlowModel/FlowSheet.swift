@@ -112,6 +112,12 @@ public struct FlowSheet: Codable, Hashable, Identifiable, Sendable {
         return Set(open.map(\.id))
     }
 
+    /// The same flow under another template. Nil when it would lose arguments.
+    public func moving(to template: SheetTemplate, name: String) -> FlowSheet? {
+        guard arguments.allSatisfy({ template.columns.indices.contains($0.column) }) else { return nil }
+        return FlowSheet(id: id, name: name, columns: template.columns, arguments: arguments)
+    }
+
     private func updating(_ id: UUID, _ change: (Argument) -> Argument) -> FlowSheet {
         with(arguments.map { $0.id == id ? change($0) : $0 })
     }
