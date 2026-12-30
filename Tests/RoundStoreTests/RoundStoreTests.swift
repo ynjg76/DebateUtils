@@ -107,7 +107,11 @@ private actor Recorder {
         interval: .milliseconds(20), save: { try await recorder.save($0) }, onError: { _ in errors += 1 })
     let round = round()
     autosaver.changed(round)
-    try await Task.sleep(for: .milliseconds(400))
+    // Other tests can hold up the main thread, so wait for the save, not a set time.
+    let deadline = ContinuousClock.now + .seconds(10)
+    while await recorder.saved.isEmpty, ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(10))
+    }
     #expect(errors == 1)
     #expect(await recorder.saved == [round])
 }
