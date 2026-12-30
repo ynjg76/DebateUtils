@@ -1,8 +1,8 @@
 # Flow and block lookup: design
 
-**Status:** approved
+**Status:** built, awaiting practice rounds
 **Date:** 2026-12-29
-**Covers:** the first version of DebateUtils (roadmap steps 1 to 3)
+**Covers:** the first version of DebateUtils
 
 ## Purpose
 
@@ -45,7 +45,7 @@ The flow takes most of the window. The block panel opens beside it and can be hi
 
 ### Setup
 
-The debater picks an event, a side, and, in PF, who speaks first. The app creates the sheets, columns, and timers. Everything can be changed later in the round.
+The debater picks an event, a side, and, in PF, who speaks first. The app creates the sheets, columns, and timers. The side, speaking order, and times can be changed later in the round. The event cannot, because the sheets depend on it. A change of order is refused if it would drop a column that has arguments in it.
 
 ### Sheets and columns
 
@@ -70,8 +70,12 @@ An answer belongs to the argument it answers and stays level with it as rows are
 | Tab / Shift-Tab | Answer in the next column / go back |
 | Command-K | Look up blocks for this argument |
 | Command-T | Start or pause the current speech |
+| Shift-Command-T | Finish the current speech early |
 | Control-1 / Control-2 | Start or pause our prep / their prep |
+| Command-D | Dismiss an unanswered mark |
 | Command-Z | Undo |
+
+The [README](../../README.md#shortcuts) has the full list.
 
 ### Unanswered arguments
 
@@ -79,7 +83,7 @@ When a speech ends, each argument in the opposing column before it that has no a
 
 ### Timers
 
-Command-T starts the current speech and, once it is over, moves to the next. Starting a speech stops any running prep clock. Defaults are listed in the [README](../../README.md#supported-events) and can be edited and saved for a league. They should be checked against the current rulebook before release.
+Command-T starts the current speech and, once it is over, moves to the next. Starting a speech stops any running prep clock. Defaults are listed in the [README](../../README.md#supported-events) and can be edited and saved for a league. They match the NSDA High School Unified Manual for 2026-2027 (version 2027.1.2).
 
 Clocks are calculated from the system time rather than counted in ticks, so they stay correct if the app stalls.
 
@@ -100,7 +104,7 @@ Text under a tag is that card's body. Files without headings remain searchable b
 
 ### Searching
 
-Command-K searches for the selected argument's text, which the debater can edit. Matches rank in this order: tag, section, file name, then card text. Partial words match while typing.
+Command-K searches for the selected argument's text, which the debater can edit. Matches rank in this order: tag, section, file name, then card text. Each field is scored separately, because a single weighted score let short cards outrank better matches. Partial words match while typing.
 
 Every result shows its file and section, because tags alone are often identical.
 
@@ -123,7 +127,7 @@ A prototype indexer was run on a library of 546 Word files (3.5 million words).
 | Typical searches took under 1 ms, and the slowest 11 ms | Results can update on every keystroke |
 | The document converter built into macOS dropped headings and highlighting | The app needs its own Word reader |
 
-The prototype was written in Python, so the app's own timings still have to be measured.
+The prototype was written in Python. The app's own code was then timed on the same library, outside the app window: 546 files indexed in 2.5 s, with searches taking 1.9 ms at the median and 32 ms at most. Drawing the results is not included.
 
 ## Technical design
 
