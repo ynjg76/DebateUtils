@@ -14,9 +14,16 @@ let package = Package(
         .target(
             name: "EvidenceIndex", dependencies: ["ZIPFoundation"],
             linkerSettings: [.linkedLibrary("sqlite3")]),
+        .target(
+            name: "RoundStore", dependencies: ["DebateFormats", "FlowModel", "RoundClock", "EvidenceIndex"]),
+        .executableTarget(
+            name: "DebateUtils",
+            dependencies: ["DebateFormats", "FlowModel", "RoundClock", "EvidenceIndex", "RoundStore"]),
         .testTarget(name: "DebateFormatsTests", dependencies: ["DebateFormats"]),
         .testTarget(name: "FlowModelTests", dependencies: ["FlowModel", "DebateFormats"]),
         .testTarget(name: "RoundClockTests", dependencies: ["RoundClock", "DebateFormats"]),
         .testTarget(name: "EvidenceIndexTests", dependencies: ["EvidenceIndex", "ZIPFoundation"]),
+        .testTarget(name: "RoundStoreTests", dependencies: ["RoundStore"]),
+        .testTarget(name: "DebateUtilsTests", dependencies: ["DebateUtils"]),
     ]
 )
