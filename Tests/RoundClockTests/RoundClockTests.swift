@@ -1,0 +1,65 @@
+import DebateFormats
+import Foundation
+import RoundClock
+import Testing
+
+private func t(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970: 1_000_000 + seconds) }
+private let clock: RoundClock = {
+    let format = DebateFormat.standard(.lincolnDouglas)
+    return RoundClock(speeches: format.speeches, prepSeconds: format.prepSeconds)
+}()
+
+@Test func pauseKeepsTime() {
+    let c = clock.togglingSpeech(at: t(0)).togglingSpeech(at: t(60))
+    #expect(c.speechRemaining(at: t(999)) == 300)
+    #expect(!c.isSpeechRunning)
+}
+
+@Test func sleepStillCounts() {
+    let c = clock.togglingSpeech(at: t(0))
+    #expect(c.speechRemaining(at: t(400)) == -40)
+    #expect(c.endedSpeechIDs(at: t(400)) == ["AC"])
+}
+
+@Test func movesOnWithoutStarting() {
+    let c = clock.togglingSpeech(at: t(0)).togglingSpeech(at: t(361))
+    #expect(c.currentSpeech?.id == "CX1")
+    #expect(!c.isSpeechRunning)
+    #expect(c.speechRemaining(at: t(361)) == 180)
+}
+
+@Test func speechStopsPrep() {
+    let c = clock.togglingPrep(.second, at: t(0)).togglingSpeech(at: t(30))
+    #expect(c.runningPrep == nil)
+    #expect(c.prepRemaining(.second, at: t(90)) == 210)
+}
+
+@Test func prepPausesSpeech() {
+    let c = clock.togglingSpeech(at: t(0)).togglingPrep(.first, at: t(10))
+    #expect(!c.isSpeechRunning)
+    #expect(c.runningPrep == .first)
+    #expect(c.speechRemaining(at: t(500)) == 350)
+}
+
+@Test func onlyOneTeamPrepsAtATime() {
+    let c = clock.togglingPrep(.first, at: t(0)).togglingPrep(.second, at: t(20))
+    #expect(c.runningPrep == .second)
+    #expect(c.prepRemaining(.first, at: t(100)) == 220)
+}
+
+@Test func prepStopsAtZero() {
+    #expect(clock.togglingPrep(.first, at: t(0)).prepRemaining(.first, at: t(500)) == 0)
+}
+
+@Test func finishingEarlyEndsTheSpeech() {
+    let c = clock.togglingSpeech(at: t(0)).finishingSpeech(at: t(30))
+    #expect(c.endedSpeechIDs(at: t(30)) == ["AC"])
+    #expect(c.currentSpeech?.id == "CX1")
+}
+
+@Test func finishingLastSpeechEndsRound() {
+    let c = clock.speeches.reduce(clock) { c, _ in c.finishingSpeech(at: t(0)) }
+    #expect(c.currentSpeech == nil)
+    #expect(c.togglingSpeech(at: t(1)) == c)
+    #expect(c.endedSpeechIDs(at: t(1)).count == 7)
+}
