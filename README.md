@@ -4,7 +4,7 @@ A Mac app for flowing debate rounds, with your evidence one keystroke away.
 
 DebateUtils puts the flow, the timers, and a searchable library of your blocks in one window. It is built for Public Forum, Lincoln-Douglas, and Policy, and works entirely offline.
 
-> **Status: design stage.** There is no app to download yet. The proposed design is in [docs/design/flow-and-blocks.md](docs/design/flow-and-blocks.md).
+> **Status: design stage.** There is no app to download yet. The approved design is in [docs/design/flow-and-blocks.md](docs/design/flow-and-blocks.md).
 
 ## Why
 

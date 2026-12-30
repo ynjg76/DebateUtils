@@ -1,6 +1,6 @@
 # Flow and block lookup: design
 
-**Status:** proposed, awaiting approval
+**Status:** approved
 **Date:** 2026-12-29
 **Covers:** the first version of DebateUtils (roadmap steps 1 to 3)
 
