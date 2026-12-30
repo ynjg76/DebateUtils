@@ -22,6 +22,21 @@ import Testing
     #expect(flow.round.clock.runningPrep == nil)
 }
 
+@MainActor @Test(arguments: [DebateEvent.publicForum, .lincolnDouglas])
+func correctingTheSideKeepsEachTeamsPrep(event: DebateEvent) {
+    let time = Time()
+    let flow = makeFlow(event, ourTeam: .first)
+    let clock = ClockController(flow: flow, now: { time.now })
+    clock.toggleOurPrep()
+    time.now += 60
+    #expect(flow.changeSetup(format: flow.round.format, ourTeam: .second, sideName: "Con"))
+    #expect(clock.isOurPrepRunning)
+    clock.toggleOurPrep()
+    let full = Double(flow.round.format.prepSeconds)
+    #expect(clock.ourPrepRemaining == full - 60)
+    #expect(clock.theirPrepRemaining == full)
+}
+
 @MainActor @Test func clockChangesAreSaved() async {
     actor Saved { var isRunning = false; func set(_ value: Bool) { isRunning = value } }
     let saved = Saved()

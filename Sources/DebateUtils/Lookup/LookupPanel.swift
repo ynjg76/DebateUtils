@@ -8,8 +8,8 @@ struct LookupPanel: View {
     let focusRequest: Int
     /// Shown above the results, such as why a card could not be placed.
     var notice: String?
-    let onPlace: (Card) -> Void
-    let onOpen: (Card) -> Void
+    let onPlace: () -> Void
+    let onOpen: () -> Void
     let onClose: () -> Void
 
     var body: some View {
@@ -53,10 +53,10 @@ struct LookupPanel: View {
                         ForEach(Array(lookup.hits.enumerated()), id: \.element.id) { index, hit in
                             HitRow(hit: hit, isSelected: index == lookup.selection)
                                 .id(hit.id)
-                                .onTapGesture(count: 2) { lookup.select(index); act(onOpen) }
+                                .onTapGesture(count: 2) { lookup.select(index); onOpen() }
                                 .onTapGesture { lookup.select(index) }
                                 .accessibilityAction { lookup.select(index) }
-                                .accessibilityAction(named: "Open card") { lookup.select(index); act(onOpen) }
+                                .accessibilityAction(named: "Open card") { lookup.select(index); onOpen() }
                         }
                     }
                 }
@@ -86,14 +86,10 @@ struct LookupPanel: View {
         switch key {
         case .up: lookup.moveSelection(by: -1)
         case .down: lookup.moveSelection(by: 1)
-        case .enter: act(onPlace)
-        case .commandEnter: act(onOpen)
+        case .enter: onPlace()
+        case .commandEnter: onOpen()
         case .escape: onClose()
         }
-    }
-
-    private func act(_ action: @escaping (Card) -> Void) {
-        Task { if let card = await lookup.selectedCard() { action(card) } }
     }
 }
 

@@ -50,6 +50,7 @@ Lookup reads `.docx` files. Word headings 1 to 3 are treated as sections, and he
 | Command-Z / Shift-Command-Z | Undo / redo |
 | Command-T | Start or pause the speech |
 | Shift-Command-T | Finish the speech early |
+| Option-Command-T | Go back to the previous speech |
 | Control-1 / Control-2 | Start or pause our prep / their prep |
 | Command-1 to Command-9 | Switch sheets |
 | Command-N / Shift-Command-N | New round / new sheet (LD and Policy) |

@@ -151,7 +151,19 @@ final class FlowController {
         let changed = after.indices.first { !before.indices.contains($0) || before[$0] != after[$0] }
         sheetIndex = min(changed ?? sheetIndex, after.count - 1)
         replace(round.with(sheets: after))
+        if before.indices.contains(sheetIndex) {
+            selection = Self.placeOfChange(from: before[sheetIndex], to: sheet) ?? selection
+        }
         selectSomething()
+    }
+
+    /// The argument that changed. When one was removed, the argument it
+    /// answered, or else the one above it.
+    private static func placeOfChange(from old: FlowSheet, to new: FlowSheet) -> UUID? {
+        if let changed = new.arguments.first(where: { old.argument($0.id) != $0 }) { return changed.id }
+        guard let position = old.arguments.firstIndex(where: { new.argument($0.id) == nil }) else { return nil }
+        let above = old.arguments[..<position].last { $0.parent == nil && new.argument($0.id) != nil }
+        return old.arguments[position].parent ?? above?.id
     }
 
     private func selectInColumn(offset: Int) {
@@ -191,11 +203,12 @@ final class FlowController {
         let text = card.tag.isEmpty
             ? card.plainText.split(whereSeparator: \.isWhitespace).prefix(Self.untaggedWords).joined(separator: " ")
             : card.tag
+        let key = round.key(for: card)
         endEditing()
         if current.isBlank {
-            replaceSheet(sheet.settingCard(card.id, text: text, of: current.id))
+            replaceSheet(sheet.settingCard(key, text: text, of: current.id))
         } else {
-            guard let (new, id) = sheet.answering(current.id, with: text, cardID: card.id) else { return false }
+            guard let (new, id) = sheet.answering(current.id, with: text, cardID: key) else { return false }
             replaceSheet(new)
             selection = id
         }

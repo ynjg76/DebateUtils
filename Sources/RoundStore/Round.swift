@@ -54,7 +54,17 @@ public struct Round: Codable, Hashable, Identifiable, Sendable {
         return Round(
             version: version, id: id, createdAt: createdAt, format: format, ourTeam: ourTeam,
             sideName: sideName, sheets: sheets,
-            clock: clock.settingTimes(speeches: format.speeches, prepSeconds: format.prepSeconds), cards: cards)
+            clock: (ourTeam == self.ourTeam ? clock : clock.swappingPrep())
+                .settingTimes(speeches: format.speeches, prepSeconds: format.prepSeconds),
+            cards: cards)
+    }
+
+    /// Where a card's copy is kept. Card ids are positions in a file, so after
+    /// an edit two different cards can share one.
+    public func key(for card: Card) -> String {
+        let spares = (2...).lazy.map { "\(card.id) (\($0))" }
+        let isFree = { (key: String) in cards[key].map { $0 == card } ?? true }
+        return isFree(card.id) ? card.id : spares.first(where: isFree) ?? card.id
     }
 
     public func with(
@@ -63,6 +73,6 @@ public struct Round: Codable, Hashable, Identifiable, Sendable {
         Round(
             version: version, id: id, createdAt: createdAt, format: format, ourTeam: ourTeam,
             sideName: sideName, sheets: sheets ?? self.sheets, clock: clock ?? self.clock,
-            cards: card.map { cards.merging([$0.id: $0]) { $1 } } ?? cards)
+            cards: card.map { cards.merging([key(for: $0): $0]) { $1 } } ?? cards)
     }
 }

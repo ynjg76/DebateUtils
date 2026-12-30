@@ -19,6 +19,7 @@ final class ClockController {
 
     var currentSpeech: Speech? { clock.currentSpeech }
     var isSpeechRunning: Bool { clock.isSpeechRunning }
+    var hasPreviousSpeech: Bool { clock.hasPreviousSpeech }
     var isRunning: Bool { clock.isSpeechRunning || clock.runningPrep != nil }
     var isOurPrepRunning: Bool { clock.runningPrep == flow.round.ourTeam }
     var isTheirPrepRunning: Bool { clock.runningPrep == flow.round.ourTeam.other }
@@ -28,6 +29,7 @@ final class ClockController {
 
     func toggleSpeech() { flow.setClock(clock.togglingSpeech(at: now())) }
     func finishSpeech() { flow.setClock(clock.finishingSpeech(at: now())) }
+    func returnToPreviousSpeech() { flow.setClock(clock.returningToPreviousSpeech(at: now())) }
     func toggleOurPrep() { flow.setClock(clock.togglingPrep(flow.round.ourTeam, at: now())) }
     func toggleTheirPrep() { flow.setClock(clock.togglingPrep(flow.round.ourTeam.other, at: now())) }
 

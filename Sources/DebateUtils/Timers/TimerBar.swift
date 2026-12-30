@@ -44,6 +44,7 @@ struct TimerBar: View {
     @ViewBuilder private var speech: some View {
         if let current = clock.currentSpeech {
             HStack(spacing: 12) {
+                previousButton
                 Text(current.name).fontWeight(.semibold)
                     .foregroundStyle(current.team.map(ink) ?? Color.primary)
                     .lineLimit(1).minimumScaleFactor(0.8)
@@ -62,8 +63,17 @@ struct TimerBar: View {
                     .help("Finish this speech (\u{21E7}\u{2318}T)").accessibilityLabel("Finish speech")
             }
         } else {
-            Text("Round over").foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                previousButton
+                Text("Round over").foregroundStyle(.secondary)
+            }
         }
+    }
+
+    private var previousButton: some View {
+        Button(action: clock.returnToPreviousSpeech) { Image(systemName: "backward.end.fill").frame(width: 16) }
+            .help("Back to the previous speech (\u{2325}\u{2318}T)").accessibilityLabel("Previous speech")
+            .disabled(!clock.hasPreviousSpeech)
     }
 
     private var speechSymbol: String {

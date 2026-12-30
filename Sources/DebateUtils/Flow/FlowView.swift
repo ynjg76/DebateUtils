@@ -26,7 +26,7 @@ struct FlowView: View {
                     Divider()
                     LookupPanel(
                         lookup: model.lookup, library: model.library, focusRequest: model.lookupFocus,
-                        notice: model.lookupNotice, onPlace: model.place, onOpen: { model.openCard = $0 },
+                        notice: model.lookupNotice, onPlace: model.placeSelected, onOpen: model.openSelected,
                         onClose: model.closeLookup
                     )
                     .frame(width: 340)

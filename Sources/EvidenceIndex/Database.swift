@@ -3,6 +3,13 @@ import SQLite3
 
 public struct DatabaseError: Error, Equatable {
     public let message: String
+    /// The file itself is damaged, so repeating the request cannot help.
+    let isCorruption: Bool
+
+    init(message: String, isCorruption: Bool = false) {
+        self.message = message
+        self.isCorruption = isCorruption
+    }
 }
 
 enum DatabaseValue {
@@ -11,7 +18,7 @@ enum DatabaseValue {
 
 /// A small wrapper around SQLite. Used only from inside `EvidenceIndex`.
 final class Database: @unchecked Sendable {
-    private let handle: OpaquePointer
+    private var handle: OpaquePointer?
     private static let copyBytes = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     init(url: URL) throws {
@@ -26,7 +33,13 @@ final class Database: @unchecked Sendable {
         handle = opened
     }
 
-    deinit { sqlite3_close(handle) }
+    deinit { close() }
+
+    /// Must come before deleting the file, or closing later would disturb its replacement.
+    func close() {
+        sqlite3_close(handle)
+        handle = nil
+    }
 
     func execute(_ sql: String) throws {
         guard sqlite3_exec(handle, sql, nil, nil, nil) == SQLITE_OK else { throw lastError }
@@ -66,7 +79,12 @@ final class Database: @unchecked Sendable {
 
     var lastInsertedRow: Int64 { sqlite3_last_insert_rowid(handle) }
 
-    private var lastError: DatabaseError { DatabaseError(message: String(cString: sqlite3_errmsg(handle))) }
+    private var lastError: DatabaseError {
+        let code = sqlite3_errcode(handle) & 0xFF
+        return DatabaseError(
+            message: String(cString: sqlite3_errmsg(handle)),
+            isCorruption: code == SQLITE_CORRUPT || code == SQLITE_NOTADB)
+    }
 
     private func bind(_ value: DatabaseValue, to index: Int32, of statement: OpaquePointer) {
         switch value {

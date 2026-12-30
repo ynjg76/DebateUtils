@@ -57,6 +57,46 @@ private func card(tag: String, body: String = "Body text", id: String = "card-1"
     #expect(flow.selectedCard == nil)
 }
 
+/// Two cards can share an id when the file is edited between them.
+@MainActor @Test func aLinkedCardNeverTurnsIntoAnother() {
+    let flow = makeFlow()
+    flow.enter("A", .newBelow)
+    flow.typed("B")
+    let (a, b) = (flow.sheet.arguments[0].id, flow.sheet.arguments[1].id)
+    flow.select(a)
+    #expect(flow.place(card(tag: "First")))
+    let first = flow.selection!
+    flow.select(b)
+    #expect(flow.place(card(tag: "Second")))
+    #expect(flow.selectedCard?.tag == "Second")
+    flow.select(first)
+    #expect(flow.selectedCard?.tag == "First")
+}
+
+@MainActor @Test func undoReturnsToTheArgumentThatWasAnswered() {
+    let flow = makeFlow()
+    for text in ["A", "B"] { flow.enter(text, .newBelow) }
+    flow.typed("C")
+    flow.select(flow.sheet.arguments[0].id)
+    #expect(flow.place(card(tag: "Wrong card")))
+    flow.perform(.undo)
+    #expect(flow.selected?.text == "A")
+    flow.perform(.redo)
+    #expect(flow.selected?.text == "Wrong card")
+}
+
+@MainActor @Test func undoSelectsTheTextItChanged() {
+    let flow = makeFlow()
+    for text in ["A", "B"] { flow.enter(text, .newBelow) }
+    flow.typed("C")
+    let ids = flow.sheet.arguments.map(\.id)
+    flow.select(ids[0])
+    flow.typed("A changed")
+    flow.select(ids[2])
+    flow.perform(.undo)
+    #expect(flow.selected?.text == "A")
+}
+
 @MainActor @Test func placingIsOneUndoStep() {
     let flow = makeFlow()
     flow.typed("C1")

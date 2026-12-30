@@ -34,7 +34,8 @@ final class FlowEditor: NSTextView, NSTextViewDelegate {
         let text = argument?.text ?? ""
         textColor = ink
         insertionPointColor = ink
-        if string != text { string = text }
+        // Replacing the text would end a character still being composed.
+        if string != text, isNew || !hasMarkedText() { string = text }
         guard isNew else { return }
         setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
         // Without this, the first move after launch can keep showing the old text.

@@ -155,6 +155,23 @@ private func library() throws -> URL {
     #expect(try await rebuilt.sync(folders: [folder]).indexed == 3)
 }
 
+@Test func repairsDamageAnywhereInTheIndex() async throws {
+    let directory = try temporaryFolder()
+    let (folder, original) = (try library(), directory.appendingPathComponent("original.sqlite"))
+    _ = try await EvidenceIndex(databaseURL: original).sync(folders: [folder])
+    let (healthy, pageSize) = (try Data(contentsOf: original), 4096)
+    #expect(healthy.count > 4 * pageSize)
+    for page in 1..<(healthy.count / pageSize) {
+        let url = directory.appendingPathComponent("page-\(page).sqlite")
+        var damaged = healthy
+        damaged.replaceSubrange(page * pageSize..<(page + 1) * pageSize, with: Data(repeating: 0xFF, count: pageSize))
+        try damaged.write(to: url)
+        let index = try EvidenceIndex(databaseURL: url)
+        let hits = try? await { _ = try await index.sync(folders: [folder]); return try await index.search("decline") }()
+        #expect(hits?.count == 1, "page \(page)")
+    }
+}
+
 @Test func watcherNoticesNewFiles() async throws {
     let folder = try temporaryFolder()
     let (changes, continuation) = AsyncStream.makeStream(of: Void.self)

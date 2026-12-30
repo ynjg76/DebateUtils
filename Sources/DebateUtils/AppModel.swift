@@ -17,7 +17,8 @@ final class AppModel {
     private(set) var flow: FlowController?
     private(set) var clock: ClockController?
     private(set) var isReady = false
-    private(set) var recentRounds: [Round] = []
+    /// Saved rounds other than the open one.
+    private(set) var recentRounds: [RoundSummary] = []
 
     var setup: Setup?
     var openCard: Card?
@@ -35,9 +36,12 @@ final class AppModel {
 
     @ObservationIgnored private let store: RoundStore
     @ObservationIgnored private var autosaver: Autosaver?
+    /// Fetching the chosen card, so a second Return does not place it twice.
+    @ObservationIgnored private var choosing: Task<Void, Never>?
 
-    init() {
-        let (directory, warning) = Self.storage()
+    /// Tests pass their own storage folder and search.
+    init(directory chosen: URL? = nil, lookup: LookupModel? = nil) {
+        let (directory, warning) = chosen.map { ($0, nil) } ?? Self.storage()
         storageWarning = warning
         formats = FormatStore(directory: directory)
         let index: EvidenceIndex
@@ -48,7 +52,7 @@ final class AppModel {
             fatalError("DebateUtils could not create its files: \(error)")
         }
         library = EvidenceLibrary(index: index)
-        lookup = LookupModel(index: index)
+        self.lookup = lookup ?? LookupModel(index: index)
     }
 
     /// `-dataDirectory <path>` keeps test runs away from real rounds.
@@ -99,8 +103,17 @@ final class AppModel {
         // Saving now makes this the round that opens next time.
         autosaver.changed(flow.round)
         await autosaver.flush()
-        recentRounds = await store.recent()
+        recentRounds = await store.recent().filter { $0.id != round.id }
         flowFocus += 1
+    }
+
+    func reopen(_ id: UUID) async {
+        guard id != flow?.round.id else { return }
+        do {
+            await open(try await store.load(id))
+        } catch {
+            damagedWarning = "That round could not be opened: \(error.localizedDescription)"
+        }
     }
 
     func finishSaving() async {
@@ -135,6 +148,7 @@ final class AppModel {
 
     func openLookup() {
         guard let flow else { return }
+        stopChoosing()
         lookup.query = flow.lookupQuery
         lookupNotice = nil
         isLookupOpen = true
@@ -143,13 +157,42 @@ final class AppModel {
 
     func closeLookup() {
         guard isLookupOpen else { return }
+        stopChoosing()
         isLookupOpen = false
         lookupNotice = nil
         flowFocus += 1
     }
 
-    func place(_ card: Card) {
-        guard let flow else { return }
+    /// Places the chosen card on the argument selected now, even if the
+    /// debater moves before the card has loaded.
+    func placeSelected() {
+        guard let flow, let target = flow.selection else { return }
+        choose { [weak self] card in
+            flow.select(target)
+            if flow.selection == target { self?.place(card, in: flow) }
+        }
+    }
+
+    func openSelected() {
+        choose { [weak self] in self?.openCard = $0 }
+    }
+
+    private func choose(_ action: @escaping (Card) -> Void) {
+        guard isLookupOpen, choosing == nil else { return }
+        choosing = Task {
+            let card = await lookup.selectedCard()
+            guard !Task.isCancelled else { return }
+            choosing = nil
+            if let card { action(card) }
+        }
+    }
+
+    private func stopChoosing() {
+        choosing?.cancel()
+        choosing = nil
+    }
+
+    private func place(_ card: Card, in flow: FlowController) {
         if flow.place(card) {
             closeLookup()
         } else {

@@ -71,6 +71,7 @@ An answer belongs to the argument it answers and stays level with it as rows are
 | Command-K | Look up blocks for this argument |
 | Command-T | Start or pause the current speech |
 | Shift-Command-T | Finish the current speech early |
+| Option-Command-T | Go back to a speech finished by mistake |
 | Control-1 / Control-2 | Start or pause our prep / their prep |
 | Command-D | Dismiss an unanswered mark |
 | Command-Z | Undo |
@@ -83,7 +84,7 @@ When a speech ends, each argument in the opposing column before it that has no a
 
 ### Timers
 
-Command-T starts the current speech and, once it is over, moves to the next. Starting a speech stops any running prep clock. Defaults are listed in the [README](../../README.md#supported-events) and can be edited and saved for a league. They match the NSDA High School Unified Manual for 2026-2027 (version 2027.1.2).
+Command-T starts the current speech and, once it is over, moves to the next. Starting a speech stops any running prep clock; moving to the next speech does not. Defaults are listed in the [README](../../README.md#supported-events) and can be edited and saved for a league. They match the NSDA High School Unified Manual for 2026-2027 (version 2027.1.2).
 
 Clocks are calculated from the system time rather than counted in ticks, so they stay correct if the app stalls.
 
@@ -127,7 +128,7 @@ A prototype indexer was run on a library of 546 Word files (3.5 million words).
 | Typical searches took under 1 ms, and the slowest 11 ms | Results can update on every keystroke |
 | The document converter built into macOS dropped headings and highlighting | The app needs its own Word reader |
 
-The prototype was written in Python. The app's own code was then timed on the same library, outside the app window: 546 files indexed in 2.5 s, with searches taking 1.9 ms at the median and 32 ms at most. Drawing the results is not included.
+The prototype was written in Python. The app's own code was then timed on the same library, outside the app window: 546 files indexed in 2.5 to 6.5 s depending on what else the Mac was doing. Searches took 2 ms at the median and about 35 ms at most, though one-letter searches reached 110 ms when the Mac was busy. Checking the index for damage at launch adds 0.4 to 0.9 s in the background. Drawing the results is not included.
 
 ## Technical design
 

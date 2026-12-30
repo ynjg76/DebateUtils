@@ -56,6 +56,20 @@ import Testing
     }
 }
 
+/// Japanese, Korean, and accented letters are composed before they are entered,
+/// while the clocks keep redrawing the flow.
+@MainActor @Test func redrawingKeepsTextBeingComposed() {
+    let keys = Keyboard()
+    keys.type("war ")
+    let end = NSRange(location: NSNotFound, length: 0)
+    keys.editor.setMarkedText("\u{314e}", selectedRange: NSRange(location: 1, length: 0), replacementRange: end)
+    keys.update()
+    #expect(keys.editor.hasMarkedText())
+    keys.editor.insertText("\u{d55c}", replacementRange: end)
+    keys.update()
+    #expect(keys.flow.outline == ["0:war \u{d55c}"])
+}
+
 @MainActor @Test func keysDriveTheFlow() {
     let keys = Keyboard()
     keys.type("C1")

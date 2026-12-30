@@ -46,18 +46,36 @@ public struct SyncReport: Equatable, Sendable {
 /// files themselves, and can always be rebuilt from them.
 public actor EvidenceIndex {
     private static let schemaVersion = 1
-    private let database: Database
+    private let databaseURL: URL
+    private var database: Database
+    private var isChecked = false
 
     public init(databaseURL: URL) throws {
+        self.databaseURL = databaseURL
         do {
             database = try Self.open(databaseURL)
         } catch {
-            // The index is only a cache, so replace one that cannot be read.
-            for suffix in ["", "-wal", "-shm", "-journal"] {
-                try? FileManager.default.removeItem(atPath: databaseURL.path + suffix)
-            }
-            database = try Self.open(databaseURL)
+            database = try Self.replacing(databaseURL)
         }
+    }
+
+    /// The index is only a cache, so one that cannot be read is replaced.
+    private static func replacing(_ url: URL) throws -> Database {
+        for suffix in ["", "-wal", "-shm", "-journal"] {
+            try? FileManager.default.removeItem(atPath: url.path + suffix)
+        }
+        return try open(url)
+    }
+
+    private func rebuild() throws {
+        database.close()
+        database = try Self.replacing(databaseURL)
+    }
+
+    /// Damage can sit in a part of the file that only some searches reach.
+    private func isDamaged() -> Bool {
+        let report = try? database.query("PRAGMA quick_check(1)") { $0.text(0) }
+        return report != ["ok"]
     }
 
     private static func open(_ url: URL) throws -> Database {
@@ -121,6 +139,19 @@ public actor EvidenceIndex {
 
     /// Reads new and changed files, and forgets deleted ones.
     public func sync(folders: [URL]) async throws -> SyncReport {
+        if !isChecked {
+            isChecked = true
+            if isDamaged() { try rebuild() }
+        }
+        do {
+            return try await update(folders)
+        } catch let error as DatabaseError where error.isCorruption {
+            try rebuild()
+            return try await update(folders)
+        }
+    }
+
+    private func update(_ folders: [URL]) async throws -> SyncReport {
         let scan = EvidenceFolderScan(folders: folders)
         let known = try knownFiles()
         let changed = scan.files.filter { file in

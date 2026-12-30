@@ -57,6 +57,35 @@ private let clock: RoundClock = {
     #expect(c.currentSpeech?.id == "CX1")
 }
 
+@Test func selectingTheNextSpeechKeepsPrepRunning() {
+    let c = clock.togglingSpeech(at: t(0)).togglingPrep(.second, at: t(365)).togglingSpeech(at: t(370))
+    #expect(c.currentSpeech?.id == "CX1")
+    #expect(c.runningPrep == .second)
+    #expect(c.prepRemaining(.second, at: t(375)) == 230)
+}
+
+@Test func goingBackRestoresTheTimeUsed() {
+    let finished = clock.togglingSpeech(at: t(0)).finishingSpeech(at: t(30))
+    let c = finished.returningToPreviousSpeech(at: t(40))
+    #expect(c.currentSpeech?.id == "AC")
+    #expect(!c.isSpeechRunning)
+    #expect(c.speechRemaining(at: t(99)) == 330)
+    #expect(c.endedSpeechIDs(at: t(99)).isEmpty)
+    #expect(clock.returningToPreviousSpeech(at: t(0)) == clock)
+}
+
+@Test func goingBackAndForwardKeepsBothTimes() {
+    let c = clock.togglingSpeech(at: t(0)).finishingSpeech(at: t(30))
+        .togglingSpeech(at: t(30)).returningToPreviousSpeech(at: t(50)).finishingSpeech(at: t(60))
+    #expect(c.currentSpeech?.id == "CX1")
+    #expect(c.speechRemaining(at: t(99)) == 160)
+}
+
+@Test func goingBackAfterTheLastSpeechReopensTheRound() {
+    let over = clock.speeches.reduce(clock) { c, _ in c.finishingSpeech(at: t(0)) }
+    #expect(over.returningToPreviousSpeech(at: t(0)).currentSpeech?.id == "2AR")
+}
+
 @Test func finishingLastSpeechEndsRound() {
     let c = clock.speeches.reduce(clock) { c, _ in c.finishingSpeech(at: t(0)) }
     #expect(c.currentSpeech == nil)

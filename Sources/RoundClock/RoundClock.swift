@@ -12,7 +12,8 @@ public struct RoundClock: Codable, Hashable, Sendable {
     public let speeches: [Speech]
     private let prepSeconds: Int
     private let index: Int
-    private let speechUsed: TimeInterval
+    /// Seconds used by each speech, kept so a debater can go back to one.
+    private let speechUsed: [String: TimeInterval]
     private let firstPrepUsed: TimeInterval
     private let secondPrepUsed: TimeInterval
     private let running: Running?
@@ -20,11 +21,11 @@ public struct RoundClock: Codable, Hashable, Sendable {
     public init(speeches: [Speech], prepSeconds: Int) {
         self.init(
             speeches: speeches, prepSeconds: prepSeconds, index: 0,
-            speechUsed: 0, firstPrepUsed: 0, secondPrepUsed: 0, running: nil)
+            speechUsed: [:], firstPrepUsed: 0, secondPrepUsed: 0, running: nil)
     }
 
     private init(
-        speeches: [Speech], prepSeconds: Int, index: Int, speechUsed: TimeInterval,
+        speeches: [Speech], prepSeconds: Int, index: Int, speechUsed: [String: TimeInterval],
         firstPrepUsed: TimeInterval, secondPrepUsed: TimeInterval, running: Running?
     ) {
         self.speeches = speeches
@@ -59,11 +60,23 @@ public struct RoundClock: Codable, Hashable, Sendable {
 
     /// Ends the speech early and selects the next one without starting it.
     public func finishingSpeech(at now: Date) -> RoundClock {
-        guard currentSpeech != nil else { return self }
+        currentSpeech == nil ? self : selecting(index + 1, at: now)
+    }
+
+    /// Undoes a speech finished by mistake. It keeps the time it had left.
+    public func returningToPreviousSpeech(at now: Date) -> RoundClock {
+        index == 0 ? self : selecting(index - 1, at: now)
+    }
+
+    public var hasPreviousSpeech: Bool { index > 0 }
+
+    /// Pauses the current speech and selects another. Running prep continues.
+    private func selecting(_ index: Int, at now: Date) -> RoundClock {
         let paused = pausing(at: now)
         return RoundClock(
-            speeches: speeches, prepSeconds: prepSeconds, index: index + 1, speechUsed: 0,
-            firstPrepUsed: paused.firstPrepUsed, secondPrepUsed: paused.secondPrepUsed, running: nil)
+            speeches: speeches, prepSeconds: prepSeconds, index: index, speechUsed: paused.speechUsed,
+            firstPrepUsed: paused.firstPrepUsed, secondPrepUsed: paused.secondPrepUsed,
+            running: runningPrep.map { .prep($0, since: now) })
     }
 
     public func togglingPrep(_ team: Team, at now: Date) -> RoundClock {
@@ -76,6 +89,18 @@ public struct RoundClock: Codable, Hashable, Sendable {
         RoundClock(
             speeches: speeches, prepSeconds: prepSeconds, index: index, speechUsed: speechUsed,
             firstPrepUsed: firstPrepUsed, secondPrepUsed: secondPrepUsed, running: running)
+    }
+
+    /// Gives each team the other's prep, for a round set up on the wrong side.
+    public func swappingPrep() -> RoundClock {
+        let swapped: Running? = if case .prep(let team, let since) = running {
+            .prep(team.other, since: since)
+        } else {
+            running
+        }
+        return RoundClock(
+            speeches: speeches, prepSeconds: prepSeconds, index: index, speechUsed: speechUsed,
+            firstPrepUsed: secondPrepUsed, secondPrepUsed: firstPrepUsed, running: swapped)
     }
 
     /// Negative in overtime.
@@ -95,8 +120,9 @@ public struct RoundClock: Codable, Hashable, Sendable {
     }
 
     private func speechUsed(at now: Date) -> TimeInterval {
-        guard case .speech(let since) = running else { return speechUsed }
-        return speechUsed + max(0, now.timeIntervalSince(since))
+        let used = currentSpeech.flatMap { speechUsed[$0.id] } ?? 0
+        guard case .speech(let since) = running else { return used }
+        return used + max(0, now.timeIntervalSince(since))
     }
 
     private func prepUsed(_ team: Team, at now: Date) -> TimeInterval {
@@ -106,9 +132,10 @@ public struct RoundClock: Codable, Hashable, Sendable {
     }
 
     private func pausing(at now: Date) -> RoundClock {
-        RoundClock(
+        let current = currentSpeech.map { [$0.id: speechUsed(at: now)] } ?? [:]
+        return RoundClock(
             speeches: speeches, prepSeconds: prepSeconds, index: index,
-            speechUsed: speechUsed(at: now), firstPrepUsed: prepUsed(.first, at: now),
+            speechUsed: speechUsed.merging(current) { $1 }, firstPrepUsed: prepUsed(.first, at: now),
             secondPrepUsed: prepUsed(.second, at: now), running: nil)
     }
 

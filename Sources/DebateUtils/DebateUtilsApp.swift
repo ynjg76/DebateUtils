@@ -32,7 +32,7 @@ private struct RoundWindow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let flow = model.flow, let clock = model.clock {
-                FlowView(model: model, flow: flow, clock: clock).id(flow.round.id)
+                FlowView(model: model, flow: flow, clock: clock).id(ObjectIdentifier(flow))
             } else if model.isReady {
                 RoundSetupView(
                     setup: RoundSetup(), isEditing: false, formats: model.formats,

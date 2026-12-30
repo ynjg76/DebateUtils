@@ -13,7 +13,7 @@ struct AppCommands: Commands {
             Button("New Round\u{2026}") { model.setup = .new }.keyboardShortcut("n")
             Menu("Open Round") {
                 ForEach(model.recentRounds) { round in
-                    Button(title(of: round)) { Task { await model.open(round) } }
+                    Button(title(of: round)) { Task { await model.reopen(round.id) } }
                 }
             }
             .disabled(model.recentRounds.isEmpty)
@@ -45,6 +45,9 @@ struct AppCommands: Commands {
                 Button("Start or Pause Speech") { model.clock?.toggleSpeech() }.keyboardShortcut("t")
                 Button("Finish Speech") { model.clock?.finishSpeech() }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
+                Button("Previous Speech") { model.clock?.returnToPreviousSpeech() }
+                    .keyboardShortcut("t", modifiers: [.command, .option])
+                    .disabled(model.clock?.hasPreviousSpeech != true)
                 Divider()
                 Button("Our Prep") { model.clock?.toggleOurPrep() }.keyboardShortcut("1", modifiers: .control)
                 Button("Their Prep") { model.clock?.toggleTheirPrep() }.keyboardShortcut("2", modifiers: .control)
@@ -53,9 +56,9 @@ struct AppCommands: Commands {
         }
     }
 
-    private func title(of round: Round) -> String {
+    private func title(of round: RoundSummary) -> String {
         let date = round.createdAt.formatted(date: .abbreviated, time: .shortened)
-        return "\(round.format.event.title), \(round.sideName), \(date)"
+        return "\(round.event.title), \(round.sideName), \(date)"
     }
 
     /// Text fields undo their own typing. Everywhere else, undo is for the flow.

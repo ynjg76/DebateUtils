@@ -8,6 +8,23 @@ private func hit(_ id: String) -> SearchHit {
     SearchHit(id: id, tag: id, sections: [], fileName: "File", preview: "")
 }
 
+/// Cards identified by position, as in a real file.
+private actor Source {
+    private var tags: [String]
+    init(_ tags: [String]) { self.tags = tags }
+    func set(_ new: [String]) { tags = new }
+    var hits: [SearchHit] {
+        tags.enumerated().map {
+            SearchHit(id: "f#\($0.offset)", tag: $0.element, sections: [], fileName: "f", preview: "")
+        }
+    }
+    func card(_ id: String) -> Card? {
+        hits.first { $0.id == id }.map {
+            Card(id: id, tag: $0.tag, sections: [], filePath: "/f.docx", paragraphs: [])
+        }
+    }
+}
+
 @MainActor private func model(_ search: @escaping @Sendable (String) async throws -> [SearchHit]) -> LookupModel {
     LookupModel(search: search, card: { _ in nil })
 }
@@ -20,6 +37,29 @@ private func hit(_ id: String) -> SearchHit {
     #expect(lookup.selection == 0)
     lookup.moveSelection(by: 10)
     #expect(lookup.selection == 2)
+}
+
+@MainActor @Test func newlyIndexedCardsDoNotMoveTheSelection() async {
+    let source = Source(["a", "b", "c"])
+    let lookup = model { _ in await source.hits }
+    lookup.query = "war"
+    await lookup.refresh()
+    lookup.moveSelection(by: 1)
+    await source.set(["new", "a", "b", "c"])
+    await lookup.refresh()
+    #expect(lookup.hits[lookup.selection].tag == "b")
+}
+
+/// Card ids are positions in a file, so editing the file can give one card's
+/// id to another before the results refresh.
+@MainActor @Test func neverReturnsACardOtherThanTheOneShown() async {
+    let source = Source(["a", "b"])
+    let lookup = LookupModel(search: { _ in await source.hits }, card: { await source.card($0) })
+    lookup.query = "war"
+    await lookup.refresh()
+    lookup.moveSelection(by: 1)
+    await source.set(["new", "a", "b"])
+    #expect(await lookup.selectedCard()?.tag == "b")
 }
 
 @MainActor @Test func newQueryResetsSelection() async {
