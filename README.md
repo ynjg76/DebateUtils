@@ -78,3 +78,7 @@ Run the tests with `scripts/test.sh`, and build a faster debug copy with `script
 ## Feedback
 
 Suggestions from debaters, coaches, and judges are welcome in [Issues](https://github.com/ynjg76/DebateUtils/issues).
+
+## License
+
+[MIT](LICENSE)

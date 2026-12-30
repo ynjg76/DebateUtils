@@ -173,4 +173,4 @@ All but `DebateUtils` contain no interface code, so they can be tested alone.
 
 - **Build tools:** Apple's free command line tools are enough to build and test the app. Xcode is optional.
 - **Sharing:** macOS warns people about apps that Apple has not notarized, and notarizing needs a paid Apple Developer membership. Until then, others can build from source.
-- **License:** not chosen. Without one, others have no clear permission to reuse the code.
+- **License:** [MIT](../../LICENSE).
