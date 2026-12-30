@@ -37,6 +37,22 @@ private func library() throws -> URL {
     #expect(hits.map(\.fileName) == ["in-tag", "in-section", "tariffs", "in-body"])
 }
 
+/// Searches from the flow have several words, and real cards are long.
+@Test func longCardWithMatchingTagBeatsShortOneWithMatchingSection() async throws {
+    let folder = try temporaryFolder()
+    let section = paragraph("Decline Causes War", style: "H3")
+    try makeDocx(
+        body: section + card("Economic decline causes war", words(900)) + paragraph("Extinction", style: "H4")
+            + card("Short claim", "Brief."),
+        named: "Economy", in: folder)
+    try makeDocx(body: card("Unrelated", words(40)), named: "Other", in: folder)
+    let index = try makeIndex()
+    _ = try await index.sync(folders: [folder])
+    for query in ["C1 Econ: decline causes war", "econ decline war"] {
+        #expect(try await index.search(query).first?.tag == "Economic decline causes war", "\(query)")
+    }
+}
+
 @Test func matchesPartialWords() async throws {
     let index = try makeIndex()
     _ = try await index.sync(folders: [library()])

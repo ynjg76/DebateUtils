@@ -93,7 +93,7 @@ public actor EvidenceIndex {
             """
             SELECT cards.id, search.tag, cards.sections, search.file, substr(search.body, 1, 200)
             FROM search JOIN cards ON cards.number = search.rowid
-            WHERE search MATCH ? ORDER BY bm25(search, 10, 5, 4, 1), cards.number LIMIT ?
+            WHERE search MATCH ? ORDER BY \(Self.rank), cards.number LIMIT ?
             """, [.text(query), .integer(Int64(limit))]
         ) { row in
             SearchHit(
@@ -102,6 +102,14 @@ public actor EvidenceIndex {
                 fileName: row.text(3), preview: row.text(4))
         }
     }
+
+    /// Tag, then section, then file name, then text. Each field is scored on its
+    /// own, because one weighted score lets short cards beat long ones. The 100
+    /// keeps a card's length from mattering outside the last score.
+    private static let rank = """
+        10 * bm25(search, 100, 0, 0, 0) + 5 * bm25(search, 0, 100, 0, 0)
+        + 3 * bm25(search, 0, 0, 100, 0) + bm25(search, 1, 1, 1, 1)
+        """
 
     public func card(id: String) throws -> Card? {
         try database.query("SELECT content FROM cards WHERE id = ?", [.text(id)]) {
