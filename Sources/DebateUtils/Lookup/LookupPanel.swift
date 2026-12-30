@@ -55,6 +55,8 @@ struct LookupPanel: View {
                                 .id(hit.id)
                                 .onTapGesture(count: 2) { lookup.select(index); act(onOpen) }
                                 .onTapGesture { lookup.select(index) }
+                                .accessibilityAction { lookup.select(index) }
+                                .accessibilityAction(named: "Open card") { lookup.select(index); act(onOpen) }
                         }
                     }
                 }
