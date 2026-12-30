@@ -138,9 +138,10 @@ The prototype was written in Python, so the app's own timings still have to be m
 | `FlowModel` | Arguments, answers, undo, and unanswered marks |
 | `RoundClock` | Speech and prep timing |
 | `EvidenceIndex` | Reading files, watching folders, and searching |
-| `App` | Windows, keyboard handling, and saving |
+| `RoundStore` | Saving and restoring rounds |
+| `DebateUtils` | Windows and keyboard handling |
 
-The first four contain no interface code, so they can be tested alone.
+All but `DebateUtils` contain no interface code, so they can be tested alone.
 
 **Saving:** a round is saved within one second of any change. Each save replaces the old file only after the new one is complete, and the last open round is restored at launch.
 
@@ -165,6 +166,6 @@ The first four contain no interface code, so they can be tested alone.
 
 ## Requirements and open questions
 
-- **Xcode** is needed to build and test the app.
+- **Build tools:** Apple's free command line tools are enough to build and test the app. Xcode is optional.
 - **Sharing:** macOS warns people about apps that Apple has not notarized, and notarizing needs a paid Apple Developer membership. Until then, others can build from source.
 - **License:** not chosen. Without one, others have no clear permission to reuse the code.
